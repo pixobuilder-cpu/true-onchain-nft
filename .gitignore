@@ -6,3 +6,5 @@ broadcast/
 *.svg
 *.html
 !test.html
+!index.html
+*.png
