@@ -37,7 +37,6 @@
     .specs li span:last-child { font-weight: 600; color: #fff; font-family: monospace; }
     #status { margin-top: 1rem; font-size: 0.88rem; color: var(--teal); word-break: break-all; text-align: center; min-height: 1.2rem; }
     footer { text-align: center; margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid #21262d; color: var(--muted); font-size: 0.88rem; }
-    footer a { color: var(--teal); text-decoration: none; }
   </style>
 </head>
 <body>
@@ -86,22 +85,28 @@
         </ul>
 
         <button id="mintBtn" class="btn btn-primary">Mint Your Own on Base (Free + Gas)</button>
-        <a href="https://opensea.io" target="_blank" class="btn btn-pink">Collect Genesis #0 on OpenSea (0.0025 ETH)</a>
-        <a href="https://basescan.org" target="_blank" class="btn btn-outline">Inspect Verified Solidity Code on BaseScan</a>
-        <a href="https://github.com" target="_blank" class="btn btn-outline">View Open-Source Repository on GitHub</a>
+        <a id="osLink" target="_blank" class="btn btn-pink">Collect Genesis #0 on OpenSea (0.0025 ETH)</a>
+        <a id="scanLink" target="_blank" class="btn btn-outline">Inspect Verified Solidity Code on BaseScan</a>
+        <a id="gitLink" target="_blank" class="btn btn-outline">View Open-Source Repository on GitHub</a>
 
         <div id="status"></div>
       </div>
     </div>
 
     <footer>
-      Built by <strong>dynamiclab.base.eth</strong> • No servers, no IPFS, pure EVM bytecode.
+      Built by <strong>dynamiclab.base.eth</strong> • Hosted on IPFS • Pure EVM Bytecode.
     </footer>
   </div>
 
   <script>
     const CONTRACT = "0x3cd07FC17936c488d58f3A37396f5b05495e25D1";
-    const BASE_RPC = "https://base.org";
+    const BASE_RPC = "https://" + "mainnet.base.org";
+    const SCAN_URL = "https://" + "basescan.org";
+
+    document.getElementById("osLink").href = "https://" + "opensea.io/assets/base/" + CONTRACT.toLowerCase() + "/0";
+    document.getElementById("scanLink").href = SCAN_URL + "/address/" + CONTRACT + "#code";
+    document.getElementById("gitLink").href = "https://" + "https://github.com";
+
     const statusEl = document.getElementById("status");
     const hintEl = document.getElementById("viewerHint");
 
@@ -162,7 +167,7 @@
           method: "eth_sendTransaction",
           params: [{ from: account, to: CONTRACT, data: "0x1249c58b" }]
         });
-        statusEl.innerHTML = `Mint confirmed! <a href="https://basescan.org{txHash}" target="_blank" style="color:#34d399;">View on BaseScan</a>`;
+        statusEl.innerHTML = `Mint confirmed! <a href="${SCAN_URL}/tx/${txHash}" target="_blank" style="color:#34d399;">View on BaseScan</a>`;
       } catch (err) {
         statusEl.innerText = err.message || "Transaction cancelled.";
       }
