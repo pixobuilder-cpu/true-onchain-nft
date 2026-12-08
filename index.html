@@ -85,6 +85,7 @@
         </ul>
 
         <button id="mintBtn" class="btn btn-primary">Mint Your Own on Base (Free + Gas)</button>
+        <button id="claimBtn" class="btn btn-outline" style="border-color:var(--pink);color:var(--pink);">Claim <span id="claimLabel">0</span>.dynamiclab.base.eth</button>
         <a id="osLink" target="_blank" class="btn btn-pink">Collect Genesis #0 on OpenSea (0.0025 ETH)</a>
         <a id="scanLink" target="_blank" class="btn btn-outline">Inspect Verified Solidity Code on BaseScan</a>
         <a id="gitLink" target="_blank" class="btn btn-outline">View Open-Source Repository on GitHub</a>
@@ -131,7 +132,7 @@
         const len = parseInt(result.slice(66, 130), 16);
         const uri = new TextDecoder().decode(bytes.slice(64, 64 + len));
         const json = JSON.parse(atob(uri.split(",")[1]));
-        document.getElementById("nftFrame").src = json.animation_url;
+        const htmlStr = atob(json.animation_url.split(",")[1]); document.getElementById("nftFrame").srcdoc = htmlStr; const cl = document.getElementById("claimLabel"); if(cl) cl.innerText = tokenId;
         hintEl.innerHTML = `Showing <strong>${json.name}</strong> — Click the pink <strong>CLICK</strong> button to hear its hash.`;
       } catch (e) {
         hintEl.innerText = "Error loading token from Base RPC.";
@@ -167,10 +168,24 @@
           method: "eth_sendTransaction",
           params: [{ from: account, to: CONTRACT, data: "0x1249c58b" }]
         });
-        statusEl.innerHTML = `Mint confirmed! <a href="${SCAN_URL}/tx/${txHash}" target="_blank" style="color:#34d399;">View on BaseScan</a>`;
+        statusEl.innerHTML = `Mint sent! Waiting for Base confirmation... (<a href="${SCAN_URL}/tx/${txHash}" target="_blank" style="color:#34d399;">BaseScan</a>)`;
+        for(let i=0;i<15;i++){await new Promise(r=>setTimeout(r,2000));const rc=await fetch(BASE_RPC,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_getTransactionReceipt",params:[txHash]})}).then(r=>r.json());if(rc?.result?.logs?.length){const tid=parseInt(rc.result.logs[0].topics[3],16);document.getElementById("tokenIdInput").value=tid;loadLiveToken(tid);statusEl.innerHTML=`Minted Token #${tid}! Now in gallery — click Claim #${tid}.dynamiclab.base.eth below.`;break;}}
       } catch (err) {
         statusEl.innerText = err.message || "Transaction cancelled.";
       }
+    };
+
+    document.getElementById("claimBtn").onclick = async () => {
+      if (!window.ethereum) { statusEl.innerText = "Connect a Base wallet to claim your subname."; return; }
+      try {
+        const tid = parseInt(document.getElementById("tokenIdInput").value || "0", 10);
+        const [account] = await window.ethereum.request({ method: "eth_requestAccounts" });
+        await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
+        const hexId = BigInt(tid).toString(16).padStart(64, "0");
+        statusEl.innerText = `Claiming ${tid}.dynamiclab.base.eth...`;
+        const tx = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from: account, to: "0x45E0CBd9986B70eF9bD729115fa04702521c00F8", data: process.env.SIG_CLAIM + hexId }] });
+        statusEl.innerHTML = `Claimed ${tid}.dynamiclab.base.eth! <a href="${SCAN_URL}/tx/${tx}" target="_blank" style="color:#34d399;">BaseScan</a>`;
+      } catch (e) { statusEl.innerText = e.message || "Claim cancelled."; }
     };
   </script>
 </body>
