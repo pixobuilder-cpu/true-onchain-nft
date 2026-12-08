@@ -1,13 +1,15 @@
 # True On-Chain Manifesto (ONCHAIN)
 
-Créé par **`dynamiclab.base.eth`** — Un contrat intelligent ERC-721 100 % on-chain déployé sur **Base Mainnet** (adresse `0x3cd07FC17936c488d58f3A37396f5b05495e25D1`) sans aucune dépendance externe.
+Created by `dynamiclab.base.eth` — A 100% on-chain ERC-721 smart contract deployed on Base Mainnet (address `0x3cd07FC17936c488d58f3A37396f5b05495e25D1`) with zero external dependencies.
 
-## Caractéristiques
-- **Art génératif déterministe** basé sur `keccak256` pour l'onde et le son.
-- **Métadonnées autonomes** encodées en Base64 directement depuis Solidity.
-- **Synthétiseur audio interactif** (bruit rose Web Audio API).
+## Features
 
-## Mint sur BaseScan
-1. Rendez-vous sur la page du contrat `0x3cd07FC17936c488d58f3A37396f5b05495e25D1` sur BaseScan.
-2. Connectez votre portefeuille sous l'onglet **Write Contract**.
-3. Exécutez la fonction `mint`.
+* Deterministic generative art powered by `keccak256` for both visual wave and sound.
+* Self-contained Base64-encoded metadata generated directly from Solidity.
+* Interactive audio synthesizer (Web Audio API pink noise).
+
+## Mint on BaseScan
+
+1. Go to the contract page `0x3cd07FC17936c488d58f3A37396f5b05495e25D1` on BaseScan.
+2. Connect your wallet under the **Write Contract** tab.
+3. Execute the `mint` function.
