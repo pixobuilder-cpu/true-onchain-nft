@@ -183,10 +183,79 @@
         await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
         const hexId = BigInt(tid).toString(16).padStart(64, "0");
         statusEl.innerText = `Claiming ${tid}.dynamiclab.base.eth...`;
-        const tx = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from: account, to: "0x45E0CBd9986B70eF9bD729115fa04702521c00F8", data: process.env.SIG_CLAIM + hexId }] });
+        const tx = await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from: account, to: "0x45E0CBd9986B70eF9bD729115fa04702521c00F8", data: "0xc5e28333" + hexId }] });
         statusEl.innerHTML = `Claimed ${tid}.dynamiclab.base.eth! <a href="${SCAN_URL}/tx/${tx}" target="_blank" style="color:#34d399;">BaseScan</a>`;
       } catch (e) { statusEl.innerText = e.message || "Claim cancelled."; }
     };
   </script>
+<!-- shareBtnFix -->
+<script>
+(function() {
+  function initShare() {
+    var btn = document.getElementById("shareBtn");
+    if (!btn) return;
+    btn.onclick = async function(e) {
+      e.preventDefault();
+      var inp = document.getElementById("tokenIdInput");
+      var id = parseInt((inp && inp.value) || "0", 10);
+      var url = "https://dynamiclab.art?token=" + id;
+      var hint = document.getElementById("viewerHint");
+
+      try {
+        var loc = new URL(location.href);
+        loc.searchParams.set("token", id);
+        history.replaceState(null, "", loc);
+      } catch (_) {}
+
+      try {
+        var sdk = window.farcasterSdk || window.sdk;
+        if (sdk && sdk.actions && sdk.actions.composeCast) {
+          await sdk.actions.composeCast({
+            text: "Explore Token #" + id + " — 100% on-chain HTML5 Canvas & Web Audio synth on Base " + url,
+            embeds: [url]
+          });
+          if (hint) hint.innerHTML = "Opened Farcaster cast for <strong>Token #" + id + "</strong>!";
+          return;
+        }
+      } catch (_) {}
+
+      var ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+          ok = true;
+        }
+      } catch (_) {}
+
+      if (!ok) {
+        var ta = document.createElement("textarea");
+        ta.value = url;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { ok = document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      var orig = btn.innerText;
+      btn.innerText = ok ? "Copied!" : "Failed";
+      setTimeout(function() { btn.innerText = orig; }, 1800);
+      if (hint) {
+        hint.innerHTML = ok
+          ? "Copied shareable link for <strong>Token #" + id + "</strong> (with dynamic OG card)!"
+          : "Copy link: <code>" + url + "</code>";
+      }
+    };
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initShare);
+  } else {
+    initShare();
+  }
+})();
+</script>
 </body>
 </html>
