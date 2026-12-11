@@ -166,7 +166,7 @@
         statusEl.innerText = "Confirm the mint transaction in your wallet...";
         const txHash = await window.ethereum.request({
           method: "eth_sendTransaction",
-          params: [{ from: account, to: CONTRACT, data: "0x1249c58b" }]
+          params: [{ from: account, to: "0x5bF41cEA73dBf1888504F6E362a68A083c5B8139", data: "0x1249c58b" }]
         });
         statusEl.innerHTML = `Mint sent! Waiting for Base confirmation... (<a href="${SCAN_URL}/tx/${txHash}" target="_blank" style="color:#34d399;">BaseScan</a>)`;
         for(let i=0;i<15;i++){await new Promise(r=>setTimeout(r,2000));const rc=await fetch(BASE_RPC,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_getTransactionReceipt",params:[txHash]})}).then(r=>r.json());if(rc?.result?.logs?.length){const tid=parseInt(rc.result.logs[0].topics[3],16);document.getElementById("tokenIdInput").value=tid;loadLiveToken(tid);statusEl.innerHTML=`Minted Token #${tid}! Now in gallery — click Claim #${tid}.dynamiclab.base.eth below.`;break;}}
