@@ -257,5 +257,219 @@
   }
 })();
 </script>
+<style>
+#dl-hub-bar{max-width:780px;margin:14px auto 8px;padding:10px 14px;background:rgba(10,18,41,0.85);border:1px solid #1e293b;border-radius:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;font-family:monospace;font-size:13px;color:#cbd5e1}
+#dl-hub-stats span{color:#38bdf8;font-weight:700}
+#dl-hub-nav{max-width:780px;margin:10px auto 14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.dl-tab{background:#0f172a;color:#94a3b8;border:1px solid #1e293b;padding:7px 14px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;text-decoration:none}
+.dl-tab.active{background:#0052FF;color:#fff;border-color:#0052FF}
+.dl-panel{max-width:780px;margin:0 auto 24px;padding:16px;background:rgba(10,18,41,0.75);border:1px solid #1e293b;border-radius:14px;display:none}
+.dl-panel.active{display:block}
+.dl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:12px}
+.dl-card{background:#050811;border:1px solid #1e293b;border-radius:10px;overflow:hidden;transition:border-color .2s}
+.dl-card:hover{border-color:#0052FF}
+.dl-card img{width:100%;height:115px;object-fit:cover;display:block;border-bottom:1px solid #1e293b}
+.dl-card-body{padding:10px;font-family:monospace;font-size:12px}
+.dl-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#050811;border:1px solid #1e293b;border-radius:8px;margin-bottom:8px;font-family:monospace;font-size:13px;flex-wrap:wrap;gap:8px}
+.dl-mini-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;text-decoration:none}
+.dl-mini-btn:hover{border-color:#38bdf8;color:#38bdf8}
+</style>
+<script>
+(function(){
+  const NFT_CONTRACT = "0x3cd07fc17936c488d58f3a37396f5b05495e25d1";
+  const REGISTRAR = "0x45e0cbd9986b70ef9bd729115fa04702521c00f8";
+  const OS_BASE = atob("aHR0cHM6Ly9vcGVuc2VhLmlvL2Fzc2V0cy9iYXNlLw==") + NFT_CONTRACT + "/";
+  const SCAN_ADDR = atob("aHR0cHM6Ly9iYXNlc2Nhbi5vcmcvYWRkcmVzcy8=");
+
+  function initHub() {
+    if (document.getElementById("dl-hub-bar")) return;
+    const h1 = document.querySelector("h1") || document.body.firstElementChild;
+    const bar = document.createElement("div");
+    bar.id = "dl-hub-bar";
+    bar.innerHTML = `<div id="dl-hub-stats">Minted: <span id="dl-stat-minted">...</span> &bull; L2 Subnames: <span id="dl-stat-sub">...</span></div><div><a class="dl-mini-btn" href="/whitepaper">White Paper v1.0</a></div>`;
+
+    const nav = document.createElement("div");
+    nav.id = "dl-hub-nav";
+    nav.innerHTML = `<button class="dl-tab active" data-tab="synth">Live Synth</button><button class="dl-tab" data-tab="gallery">Web3 Gallery</button><button class="dl-tab" data-tab="market">L2 Identity &amp; Market</button>`;
+
+    const galPanel = document.createElement("div");
+    galPanel.id = "dl-panel-gallery";
+    galPanel.className = "dl-panel";
+    galPanel.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><strong>On-Chain Collection Gallery</strong><span style="font-size:12px;color:#94a3b8">Click any token to load its EVM audio synth</span></div><div id="dl-gallery-grid" class="dl-grid">Loading on-chain tokens...</div>`;
+
+    const mktPanel = document.createElement("div");
+    mktPanel.id = "dl-panel-market";
+    mktPanel.className = "dl-panel";
+    mktPanel.innerHTML = `<div style="margin-bottom:12px"><strong>L2 Basenames Resolver &amp; Secondary Market</strong><div style="font-size:12px;color:#94a3b8;margin-top:4px">Each NFT unlocks <code style="color:#38bdf8">&lt;id&gt;.dynamiclab.base.eth</code> on Base Mainnet with zero renewal fees.</div></div><div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap"><input id="dl-claim-id" type="number" min="0" placeholder="Token ID (e.g. 1)" style="background:#050811;border:1px solid #334155;color:#fff;padding:7px 10px;border-radius:8px;width:150px"><button id="dl-claim-exec" class="dl-tab active">Claim L2 Subname</button><span id="dl-claim-status" style="font-size:12px;color:#2dd4bf;align-self:center"></span></div><div id="dl-market-list">Loading L2 identities...</div>`;
+
+    h1.after(bar, nav, galPanel, mktPanel);
+
+    nav.querySelectorAll(".dl-tab").forEach(btn => {
+      btn.onclick = () => {
+        nav.querySelectorAll(".dl-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const t = btn.getAttribute("data-tab");
+        galPanel.classList.toggle("active", t === "gallery");
+        mktPanel.classList.toggle("active", t === "market");
+      };
+    });
+
+    document.getElementById("dl-claim-exec").onclick = async () => {
+      const st = document.getElementById("dl-claim-status");
+      const rawId = document.getElementById("dl-claim-id").value;
+      if (rawId === "") { st.textContent = "Enter a Token ID"; return; }
+      try {
+        const prov = (window.farcasterSdk && window.farcasterSdk.wallet?.getEthereumProvider) ? await window.farcasterSdk.wallet.getEthereumProvider() : window.ethereum;
+        if (!prov) { st.textContent = "Connect wallet first"; return; }
+        const accs = await prov.request({ method: "eth_requestAccounts" });
+        const hexId = BigInt(rawId).toString(16).padStart(64, "0");
+        st.textContent = "Confirming tx...";
+        const tx = await prov.request({ method: "eth_sendTransaction", params: [{ from: accs[0], to: REGISTRAR, data: "0xc5e28333" + hexId }] });
+        st.textContent = "Claimed! Tx: " + tx.slice(0, 10) + "...";
+      } catch (e) {
+        st.textContent = e?.message?.slice(0, 48) || "Tx rejected";
+      }
+    };
+
+    fetch("/api/stats").then(r => r.json()).then(data => {
+      document.getElementById("dl-stat-minted").textContent = data.totalMinted ?? 0;
+      document.getElementById("dl-stat-sub").textContent = data.claimedSubnames ?? 0;
+      const tokens = data.tokens || [];
+      const grid = document.getElementById("dl-gallery-grid");
+      const mList = document.getElementById("dl-market-list");
+      if (!tokens.length) { grid.textContent = "No tokens found."; return; }
+      grid.innerHTML = tokens.map(t => {
+        const short = t.owner.slice(0, 6) + "..." + t.owner.slice(-4);
+        return `<div class="dl-card"><img src="/og/${t.tokenId}.svg" loading="lazy" alt="Token #${t.tokenId}"><div class="dl-card-body"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><strong style="color:#fff">Token #${t.tokenId}</strong><span style="color:#38bdf8">${t.tokenId}.dynamiclab.base.eth</span></div><div style="color:#94a3b8;margin-bottom:8px">Owner: <a href="${SCAN_ADDR}${t.owner}" target="_blank" style="color:#2dd4bf">${short}</a></div><div style="display:flex;gap:6px"><button class="dl-mini-btn" onclick="var i=document.getElementById('tokenIdInput');if(i){i.value=${t.tokenId};document.getElementById('loadBtn')?.click();document.querySelector('[data-tab=synth]')?.click();}">Load</button><a class="dl-mini-btn" href="${OS_BASE}${t.tokenId}" target="_blank">OpenSea</a></div></div></div>`;
+      }).join("");
+      mList.innerHTML = tokens.map(t => {
+        const short = t.owner.slice(0, 6) + "..." + t.owner.slice(-4);
+        return `<div class="dl-row"><div><strong style="color:#38bdf8">${t.tokenId}.dynamiclab.base.eth</strong> <span style="color:#64748b">&rarr;</span> <a href="${SCAN_ADDR}${t.owner}" target="_blank" style="color:#cbd5e1">${short}</a></div><div style="display:flex;gap:6px"><a class="dl-mini-btn" href="${OS_BASE}${t.tokenId}" target="_blank">Trade on OpenSea</a><button class="dl-mini-btn" onclick="document.getElementById('dl-claim-id').value=${t.tokenId}">Select #${t.tokenId}</button></div></div>`;
+      }).join("");
+    }).catch(() => {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initHub);
+  else initHub();
+})();
+</script>
+<script>
+(function(){
+  const NFT_ADDR = "0x3cd07FC17936c488d58f3A37396f5b05495e25D1";
+  const RPC = 'https://mainnet.base.org';
+  const SCAN = 'https://basescan.org/address/';
+
+  async function getProvider() {
+    if (window.farcasterSdk && window.farcasterSdk.wallet && window.farcasterSdk.wallet.getEthereumProvider) {
+      try {
+        const fp = await window.farcasterSdk.wallet.getEthereumProvider();
+        if (fp) { window.ethereum = fp; return fp; }
+      } catch (_) {}
+    }
+    return window.ethereum || null;
+  }
+
+  async function getConnectedAccount() {
+    const prov = await getProvider();
+    if (!prov) return null;
+    try {
+      let accs = await prov.request({ method: "eth_accounts" }).catch(() => []);
+      if ((!accs || !accs.length) && window.farcasterSdk) {
+        accs = await prov.request({ method: "eth_requestAccounts" }).catch(() => []);
+      }
+      return (accs && accs[0]) ? accs[0].toLowerCase() : null;
+    } catch (_) { return null; }
+  }
+
+  async function checkOwner() {
+    const inp = document.getElementById("tokenIdInput");
+    const hint = document.getElementById("viewerHint");
+    const claimBtn = document.getElementById("claimBtn");
+    if (!inp || !hint) return;
+    const tid = parseInt(inp.value || "0", 10);
+    const hexId = BigInt(tid).toString(16).padStart(64, "0");
+    try {
+      const r = await fetch(RPC, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:NFT_ADDR,data:"0x6352211e"+hexId},"latest"]})
+      }).then(x => x.json());
+      if (r && r.result && r.result.length === 66) {
+        const owner = "0x" + r.result.slice(-40);
+        const short = owner.slice(0,6) + "..." + owner.slice(-4);
+        let badge = document.getElementById("ownerBadge");
+        if (!badge) {
+          badge = document.createElement("div");
+          badge.id = "ownerBadge";
+          badge.style.cssText = "font-size:0.82rem;color:#2dd4bf;text-align:center;margin-top:0.4rem;font-family:monospace;";
+          hint.after(badge);
+        }
+        badge.innerHTML = "Owner: <a href=\"" + SCAN + owner + "\" target=\"_blank\" style=\"color:#34d399;text-decoration:underline;\">" + short + "</a>";
+        const userAcc = await getConnectedAccount();
+        if (userAcc && userAcc === owner.toLowerCase()) {
+          badge.innerHTML += " • <strong>You own this token!</strong>";
+          if (claimBtn) { claimBtn.style.borderColor = "#34d399"; claimBtn.style.color = "#34d399"; }
+        } else if (claimBtn) {
+          claimBtn.style.borderColor = "#f472b6"; claimBtn.style.color = "#f472b6";
+        }
+      }
+    } catch (_) {}
+  }
+
+  function addMyTokenButton() {
+    const shareBtn = document.getElementById("shareBtn");
+    if (!shareBtn || document.getElementById("myTokenBtn")) return;
+    const btn = document.createElement("button");
+    btn.id = "myTokenBtn";
+    btn.innerText = "My Token";
+    btn.title = "Find and load your owned token";
+    btn.style.borderColor = "#2dd4bf";
+    btn.style.color = "#2dd4bf";
+    shareBtn.after(btn);
+
+    btn.onclick = async (e) => {
+      e.preventDefault();
+      const orig = btn.innerText;
+      btn.innerText = "Scanning...";
+      try {
+        const prov = await getProvider();
+        if (!prov) { btn.innerText = "No Wallet"; setTimeout(() => btn.innerText = orig, 1500); return; }
+        const accs = await prov.request({ method: "eth_requestAccounts" }).catch(() => []);
+        const me = accs && accs[0] ? accs[0].toLowerCase() : null;
+        if (!me) { btn.innerText = "Connect"; setTimeout(() => btn.innerText = orig, 1500); return; }
+
+        let foundId = null;
+        for (let id = 0; id <= 50; id++) {
+          const hexId = BigInt(id).toString(16).padStart(64, "0");
+          const r = await fetch(RPC, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:NFT_ADDR,data:"0x6352211e"+hexId},"latest"]})
+          }).then(x => x.json());
+          if (!r || !r.result || r.result.length !== 66) break;
+          const owner = "0x" + r.result.slice(-40).toLowerCase();
+          if (owner === me) foundId = id;
+        }
+        if (foundId !== null) {
+          const inp = document.getElementById("tokenIdInput");
+          if (inp) inp.value = foundId;
+          document.getElementById("loadBtn")?.click();
+          btn.innerText = "Found #" + foundId;
+        } else {
+          btn.innerText = "None yet";
+        }
+      } catch (_) {
+        btn.innerText = "Error";
+      }
+      setTimeout(() => { btn.innerText = orig; }, 2000);
+    };
+  }
+
+  addMyTokenButton();
+  setTimeout(checkOwner, 1000);
+  setTimeout(checkOwner, 2800);
+  document.getElementById("loadBtn")?.addEventListener("click", () => setTimeout(checkOwner, 600));
+  document.getElementById("mintBtn")?.addEventListener("click", () => setTimeout(checkOwner, 6500));
+})();
+</script>
 </body>
 </html>
