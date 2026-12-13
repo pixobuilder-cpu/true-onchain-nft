@@ -30,6 +30,7 @@ All core contracts are verified (`exact_match`) on BaseScan and Sourcify.
 
 | ID & Name | Contract Address | Verification | Marketplace |
 | :--- | :--- | :--- | :--- |
+| `#0 (v2)` — Bluejay #1 | `0xb1702b54fd021a8226b60af29465d68f457c5fdf` | [BaseScan](https://basescan.org) | [OpenSea](https://opensea.io) |
 | `#0` — DynamicLab M2M #1 | `0x893318CaBDa5e70CeD71A7206fBafC7320E560aB` | [BaseScan](https://basescan.org) | [OpenSea](https://opensea.io) |
 | `#1` — Space Drum #1 | `0xb03FAEbDCa4F551859d549087805426f7CaeFC9B` | [BaseScan](https://basescan.org) | [OpenSea](https://opensea.io) |
 | `#2` — Cosmic Steel Drum #1 | `0x67B901aa1Df21244B682165098f681D6026Eacbc` | [BaseScan](https://basescan.org) | [OpenSea](https://opensea.io) |
